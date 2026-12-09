@@ -1,6 +1,8 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Study Helper Settings</title><link rel="stylesheet" href="styles.css"></head><body class="settings"><main>
 <div class="brand"><img src="icon.svg" alt="Study Helper logo"><h1>Gemini Settings</h1></div>
 <label>Gemini API key<input id="apiKey" type="password" autocomplete="off"></label>
-<label>Model<input id="model" value="gemini-2.5-flash"></label>
-<button id="save">Save</button><div id="saved" role="status"></div>
-<p class="note">The key is stored locally in this browser profile's extension storage.</p></main><script src="settings.js"></script></body></html>
+<label>Model<input id="model" value="gemini-3.5-flash"></label>
+<button id="save">Save settings</button><button id="shortcuts" class="secondary">Change hotkey</button><div id="saved" role="status"></div>
+<p class="note">Hotkeys are managed by Chrome. Click <strong>Change hotkey</strong>, find EduPage Gemini Study Helper, then click the pencil and enter a shortcut. Default: Ctrl+Shift+E.</p>
+<p class="note">The default Gemini model is <code>gemini-3.5-flash</code>. You can enter another model ID supported by your Gemini API key.</p>
+<p class="note">Your key is stored locally in this browser profile's extension storage.</p></main><script src="settings.js"></script></body></html>

@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash";
 const DEFAULT_PROMPT = "Read the education question in this screenshot. If it has a text answer, return only the exact answer with no explanation, labels, or quotes. If it is multiple choice, return only the exact choice text or letter. If the screenshot is unclear, return NEEDS_REVIEW.";
 let busy = false;
 
@@ -43,11 +43,7 @@ async function fillAnswer(tabId, answer) {
 }
 
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (_) {
-    // Text remains available in storage if clipboard permission or focus blocks copying.
-  }
+  try { await navigator.clipboard.writeText(text); } catch (_) { /* Stored response remains available in the popup. */ }
 }
 
 async function captureAndFill() {
@@ -73,9 +69,7 @@ async function captureAndFill() {
   } catch (error) {
     await chrome.storage.local.set({lastAnswer: `Error: ${error.message}`, lastError: true, lastUpdated: Date.now()});
     return {ok: false, reason: error.message};
-  } finally {
-    busy = false;
-  }
+  } finally { busy = false; }
 }
 
 chrome.commands.onCommand.addListener(async command => {
@@ -88,8 +82,5 @@ chrome.commands.onCommand.addListener(async command => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type === "CAPTURE_AND_FILL") {
-    captureAndFill().then(sendResponse);
-    return true;
-  }
+  if (message?.type === "CAPTURE_AND_FILL") { captureAndFill().then(sendResponse); return true; }
 });

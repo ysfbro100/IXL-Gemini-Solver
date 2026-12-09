@@ -1,4 +1,4 @@
-const DEFAULT_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.5-flash";
 let busy = false;
 
 async function captureAndAnalyze() {
@@ -17,9 +17,7 @@ async function captureAndAnalyze() {
     await chrome.storage.local.set({lastAnalysis:analysis,analysisStatus:"Analysis ready.",lastError:false,lastUpdated:Date.now()});
   } catch (error) {
     await chrome.storage.local.set({lastAnalysis:`Error: ${error.message}`,analysisStatus:"There was a problem.",lastError:true,lastUpdated:Date.now()});
-  } finally {
-    busy=false;
-  }
+  } finally { busy=false; }
 }
 
 chrome.commands.onCommand.addListener(command=>{if(command=== "capture-analyze") captureAndAnalyze();});
