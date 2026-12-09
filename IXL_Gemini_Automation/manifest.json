@@ -3,11 +3,12 @@
   "name": "IXL Gemini Answer Helper",
   "version": "2.0.0",
   "description": "Capture an IXL question, ask Gemini, copy the answer, and fill a text answer field for manual review.",
+  "icons": {"16":"icon.svg","32":"icon.svg","48":"icon.svg","128":"icon.svg"},
   "permissions": ["activeTab", "storage", "scripting", "tabs"],
   "host_permissions": ["https://generativelanguage.googleapis.com/*"],
   "background": {"service_worker": "background.js", "type": "module"},
   "options_page": "settings.html",
-  "action": {"default_title": "IXL Gemini Answer Helper"},
+  "action": {"default_title": "IXL Gemini Answer Helper", "default_icon":{"16":"icon.svg","32":"icon.svg","48":"icon.svg","128":"icon.svg"}},
   "commands": {
     "capture-and-fill": {
       "suggested_key": {"default": "Ctrl+Shift+S", "mac": "Command+Shift+S"},
