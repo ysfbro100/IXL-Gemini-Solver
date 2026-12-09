@@ -1,0 +1,2 @@
+(async()=>{const s=await chrome.storage.local.get({apiKey:"",model:"gemini-2.5-flash"});document.getElementById("apiKey").value=s.apiKey;document.getElementById("model").value=s.model||"gemini-2.5-flash"})();
+document.getElementById("save").addEventListener("click",async()=>{await chrome.storage.local.set({apiKey:document.getElementById("apiKey").value.trim(),model:document.getElementById("model").value.trim()||"gemini-2.5-flash"});document.getElementById("saved").textContent="Saved."});

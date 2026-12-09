@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "EduPage Gemini Study Helper",
+  "version": "2.0.0",
+  "description": "Capture EduPage screenshots and review Gemini's multiple-choice analysis.",
+  "permissions": ["activeTab", "storage", "tabs", "scripting", "clipboardWrite"],
+  "host_permissions": ["https://generativelanguage.googleapis.com/*"],
+  "background": {"service_worker": "background.js", "type": "module"},
+  "action": {"default_popup": "popup.html", "default_title": "EduPage Gemini Study Helper"},
+  "options_page": "settings.html",
+  "commands": {
+    "capture-analyze": {
+      "suggested_key": {"default": "Ctrl+Shift+E", "mac": "Command+Shift+E"},
+      "description": "Capture and analyze the EduPage question"
+    }
+  }
+}
