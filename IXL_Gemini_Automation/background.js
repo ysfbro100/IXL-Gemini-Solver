@@ -1,13 +1,23 @@
 import {askGemini} from "./gemini.js";
 
 const DEFAULT_MODEL = "gemini-3.5-flash";
-const DEFAULT_PROMPT = "Read the education question in this screenshot. If it has a text answer, return only the exact answer with no explanation, labels, or quotes. If it is multiple choice, return only the exact choice text or letter. If the screenshot is unclear, return NEEDS_REVIEW.";
+const DEFAULT_PROMPT = "Read the education question in this screenshot. Return only the exact answer to enter. Do not add apostrophes, quotation marks, labels, explanations, or markdown. If it is a number or word, return just that text. If unclear, return NEEDS_REVIEW.";
 let busy = false;
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 async function getSettings() {
   return chrome.storage.local.get({apiKey: "", model: DEFAULT_MODEL, prompt: DEFAULT_PROMPT});
+}
+
+async function cleanAnswer(answer) {
+  return (answer || "")
+    .replace(/^```(?:text|plaintext)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .replace(/^\s*(?:["'“”‘’]+|\*\*|_|`+)\s*/, "")
+    .replace(/\s*(?:["'“”‘’]+|\*\*|_|`+)\s*$/, "")
+    .replace(/^\s*answer\s*[:=]\s*/i, "")
+    .trim();
 }
 
 async function fillAnswer(tabId, answer) {
@@ -26,18 +36,24 @@ async function fillAnswer(tabId, answer) {
       const field = fields.find(el => /answer|response|input/i.test([
         el.getAttribute("aria-label") || "", el.placeholder || "", el.name || "", el.id || ""
       ].join(" "))) || fields[0];
-      field.scrollIntoView({block: "center", behavior: "smooth"});
+
+      field.scrollIntoView({block: "center", behavior: "instant"});
       field.click();
       field.focus();
+
       if (field.isContentEditable) {
         field.textContent = text;
+        field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertText", data: text}));
       } else {
         const proto = field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
         const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
         if (setter) setter.call(field, text); else field.value = text;
+        field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertText", data: text}));
+        field.dispatchEvent(new Event("change", {bubbles: true}));
       }
-      field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertText", data: text}));
-      field.dispatchEvent(new Event("change", {bubbles: true}));
+
+      // The answer box remains focused. No Enter or submit event is sent.
+      field.focus();
       return {ok: true};
     }
   });
@@ -45,7 +61,7 @@ async function fillAnswer(tabId, answer) {
 }
 
 async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); } catch (_) { /* Stored response remains available in the popup. */ }
+  try { await navigator.clipboard.writeText(text); } catch (_) {}
 }
 
 async function captureAndFill() {
@@ -57,7 +73,8 @@ async function captureAndFill() {
     if (!tab?.id || !tab.windowId) throw new Error("No active tab found.");
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {format: "png"});
     const base64 = dataUrl.split(",")[1];
-    const answer = await askGemini({apiKey: settings.apiKey, model: settings.model || DEFAULT_MODEL, prompt: settings.prompt || DEFAULT_PROMPT, base64Png: base64});
+    let answer = await askGemini({apiKey: settings.apiKey, model: settings.model || DEFAULT_MODEL, prompt: settings.prompt || DEFAULT_PROMPT, base64Png: base64});
+    answer = await cleanAnswer(answer);
     if (!answer || /NEEDS_REVIEW/i.test(answer)) {
       await chrome.storage.local.set({lastAnswer: answer || "Gemini returned no answer.", lastError: true, lastUpdated: Date.now()});
       return {ok: false, reason: answer || "No usable answer."};
@@ -65,7 +82,7 @@ async function captureAndFill() {
     await chrome.storage.local.set({lastAnswer: answer, lastError: false, lastUpdated: Date.now()});
     await copyText(answer);
     const result = await fillAnswer(tab.id, answer);
-    await chrome.storage.local.set({lastFillStatus: result.ok ? "Filled for review. Press Enter yourself." : result.reason});
+    await chrome.storage.local.set({lastFillStatus: result.ok ? "Filled and focused for review. Press Enter yourself." : result.reason});
     return result.ok ? {ok: true, answer} : {ok: false, reason: result.reason, answer};
   } catch (error) {
     await chrome.storage.local.set({lastAnswer: `Error: ${error.message}`, lastError: true, lastUpdated: Date.now()});
@@ -78,7 +95,7 @@ chrome.commands.onCommand.addListener(async command => {
   if (command === "fill-last-answer") {
     const [tab] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
     const {lastAnswer} = await chrome.storage.local.get("lastAnswer");
-    if (tab?.id && lastAnswer && !lastAnswer.startsWith("Error:")) await fillAnswer(tab.id, lastAnswer);
+    if (tab?.id && lastAnswer && !lastAnswer.startsWith("Error:")) await fillAnswer(tab.id, await cleanAnswer(lastAnswer));
   }
 });
 

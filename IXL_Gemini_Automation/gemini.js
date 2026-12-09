@@ -11,5 +11,16 @@ export async function askGemini({ apiKey, model, prompt, base64Png }) {
   });
   const payload = await response.json();
   if (!response.ok) throw new Error(payload?.error?.message || `Gemini request failed (${response.status})`);
-  return (payload.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
+  let answer = (payload.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
+
+  // Remove Gemini wrappers that can become unwanted pasted characters.
+  answer = answer
+    .replace(/^```(?:text|plaintext)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "")
+    .replace(/^\s*(?:["'“”‘’]+|\*\*|_|`+)\s*/, "")
+    .replace(/\s*(?:["'“”‘’]+|\*\*|_|`+)\s*$/, "")
+    .replace(/^\s*answer\s*[:=]\s*/i, "")
+    .trim();
+
+  return answer;
 }
