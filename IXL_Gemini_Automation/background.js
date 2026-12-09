@@ -1,3 +1,5 @@
+import {askGemini} from "./gemini.js";
+
 const DEFAULT_MODEL = "gemini-3.5-flash";
 const DEFAULT_PROMPT = "Read the education question in this screenshot. If it has a text answer, return only the exact answer with no explanation, labels, or quotes. If it is multiple choice, return only the exact choice text or letter. If the screenshot is unclear, return NEEDS_REVIEW.";
 let busy = false;
@@ -55,7 +57,6 @@ async function captureAndFill() {
     if (!tab?.id || !tab.windowId) throw new Error("No active tab found.");
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {format: "png"});
     const base64 = dataUrl.split(",")[1];
-    const {askGemini} = await import(chrome.runtime.getURL("gemini.js"));
     const answer = await askGemini({apiKey: settings.apiKey, model: settings.model || DEFAULT_MODEL, prompt: settings.prompt || DEFAULT_PROMPT, base64Png: base64});
     if (!answer || /NEEDS_REVIEW/i.test(answer)) {
       await chrome.storage.local.set({lastAnswer: answer || "Gemini returned no answer.", lastError: true, lastUpdated: Date.now()});

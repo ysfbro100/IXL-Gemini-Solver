@@ -1,3 +1,5 @@
+import {askGemini} from "./gemini.js";
+
 const DEFAULT_MODEL = "gemini-3.5-flash";
 let busy = false;
 
@@ -11,7 +13,6 @@ async function captureAndAnalyze() {
     await chrome.storage.local.set({analysisStatus:"Capturing screenshot…", lastError:false});
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId,{format:"png"});
     const base64 = dataUrl.split(",")[1];
-    const {askGemini} = await import(chrome.runtime.getURL("gemini.js"));
     await chrome.storage.local.set({analysisStatus:"Asking Gemini…"});
     const analysis = await askGemini({apiKey:settings.apiKey,model:settings.model||DEFAULT_MODEL,base64Png:base64});
     await chrome.storage.local.set({lastAnalysis:analysis,analysisStatus:"Analysis ready.",lastError:false,lastUpdated:Date.now()});
