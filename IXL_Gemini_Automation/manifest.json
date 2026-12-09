@@ -1,22 +1,16 @@
 {
   "manifest_version": 3,
   "name": "IXL Gemini Answer Helper",
-  "version": "2.0.0",
-  "description": "Capture an IXL question, ask Gemini, copy the answer, and fill a text answer field for manual review.",
+  "version": "2.1.0",
+  "description": "Capture an IXL question and review Gemini's concise answer.",
   "icons": {"16":"icon.svg","32":"icon.svg","48":"icon.svg","128":"icon.svg"},
   "permissions": ["activeTab", "storage", "scripting", "tabs"],
   "host_permissions": ["https://generativelanguage.googleapis.com/*"],
-  "background": {"service_worker": "background.js", "type": "module"},
+  "background": {"service_worker":"background.js", "type":"module"},
   "options_page": "settings.html",
-  "action": {"default_title": "IXL Gemini Answer Helper", "default_icon":{"16":"icon.svg","32":"icon.svg","48":"icon.svg","128":"icon.svg"}},
+  "action": {"default_title":"IXL Gemini Answer Helper", "default_popup":"popup.html", "default_icon":{"16":"icon.svg","32":"icon.svg","48":"icon.svg","128":"icon.svg"}},
   "commands": {
-    "capture-and-fill": {
-      "suggested_key": {"default": "Ctrl+Shift+S", "mac": "Command+Shift+S"},
-      "description": "Capture, analyze, copy, and fill the IXL answer"
-    },
-    "fill-last-answer": {
-      "suggested_key": {"default": "Ctrl+Shift+F", "mac": "Command+Shift+F"},
-      "description": "Fill the saved Gemini answer"
-    }
+    "capture-and-fill": {"suggested_key":{"default":"Ctrl+Shift+S", "mac":"Command+Shift+S"}, "description":"Capture, analyze, copy, and fill the IXL answer"},
+    "fill-last-answer": {"suggested_key":{"default":"Ctrl+Shift+F", "mac":"Command+Shift+F"}, "description":"Fill the saved Gemini answer"}
   }
 }
