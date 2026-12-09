@@ -1,11 +1,11 @@
-<!doctype html>
-<html><head><meta charset="utf-8"><title>IXL Gemini Helper Settings</title><link rel="stylesheet" href="styles.css"></head>
-<body class="settings"><main>
+<!doctype html><html><head><meta charset="utf-8"><title>IXL Gemini Helper Settings</title><link rel="stylesheet" href="styles.css"></head><body class="settings"><main>
 <div class="brand"><img src="icon.svg" alt="IXL Gemini Helper logo"><h1>IXL Gemini Helper</h1></div>
 <label>Gemini API key<input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"></label>
 <label>Model<input id="model" value="gemini-3.5-flash"></label>
-<label>Prompt<textarea id="prompt" rows="5"></textarea></label>
-<button id="save">Save settings</button><button id="shortcuts" class="secondary">Change hotkey</button><div id="saved" role="status"></div>
-<p class="note">Hotkeys are assigned by Chrome. Click <strong>Change hotkey</strong>, find IXL Gemini Answer Helper, then choose a shortcut for each command. By default, Ctrl+Shift+S captures and fills; Ctrl+Shift+F fills the last answer. The extension never presses Enter or submits.</p>
-<p class="note">The default Gemini model is <code>gemini-3.5-flash</code>. You can enter another model ID supported by your Gemini API key.</p>
+<label>Prompt<textarea id="prompt" rows="6"></textarea></label>
+<label class="theme-option"><input id="fallbackGeminiEnabled" type="checkbox"> Open Gemini fallback when API quota or capacity runs out</label>
+<div class="actions"><button id="save">Save settings</button><button id="openGemini" class="secondary">Open Gemini with prompt</button></div>
+<button id="shortcuts" class="secondary">Change hotkey</button>
+<div id="saved" role="status"></div>
+<p class="note">Gemini fallback opens a new tab with the prompt prefilled. Attach the IXL screenshot there manually and copy the answer yourself. This feature does not read or fill Gemini's response automatically.</p>
 </main><script src="settings.js"></script></body></html>
