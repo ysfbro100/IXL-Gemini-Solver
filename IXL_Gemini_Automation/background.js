@@ -2,12 +2,47 @@ import {askGemini} from "./gemini.js";
 
 const DEFAULT_MODEL = "gemini-3.5-flash";
 const DEFAULT_PROMPT = "Read the education question in this screenshot. Return only the exact answer to enter. Do not add apostrophes, quotation marks, labels, explanations, or markdown. If it is a number or word, return just that text. If unclear, return NEEDS_REVIEW.";
+const AURA_ID = "ixl-gemini-working-aura";
 let busy = false;
+let activeTabId = null;
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
 
 async function getSettings() {
   return chrome.storage.local.get({apiKey: "", model: DEFAULT_MODEL, prompt: DEFAULT_PROMPT});
+}
+
+async function setAura(tabId, enabled) {
+  try {
+    await chrome.scripting.executeScript({
+      target: {tabId},
+      args: [enabled, AURA_ID],
+      func: (show, id) => {
+        document.getElementById(id)?.remove();
+        if (!show || !document.documentElement) return;
+
+        const frame = document.createElement("div");
+        frame.id = id;
+        frame.setAttribute("aria-hidden", "true");
+        Object.assign(frame.style, {
+          position: "fixed",
+          inset: "0",
+          zIndex: "2147483647",
+          pointerEvents: "none",
+          border: "4px solid rgba(59, 130, 246, 0.9)",
+          boxShadow: "inset 0 0 24px 6px rgba(37, 99, 235, 0.45), 0 0 18px 4px rgba(59, 130, 246, 0.72)",
+          animation: "ixlGeminiAuraPulse 1.4s ease-in-out infinite alternate"
+        });
+
+        const style = document.createElement("style");
+        style.textContent = `@keyframes ixlGeminiAuraPulse { from { opacity: .55; } to { opacity: 1; } }`;
+        frame.appendChild(style);
+        document.documentElement.appendChild(frame);
+      }
+    });
+  } catch (_) {
+    // The target may be a restricted page or may have closed during processing.
+  }
 }
 
 async function cleanAnswer(answer) {
@@ -40,7 +75,6 @@ async function fillAnswer(tabId, answer) {
       field.scrollIntoView({block: "center", behavior: "instant"});
       field.click();
       field.focus();
-
       if (field.isContentEditable) {
         field.textContent = text;
         field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertText", data: text}));
@@ -51,8 +85,6 @@ async function fillAnswer(tabId, answer) {
         field.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertText", data: text}));
         field.dispatchEvent(new Event("change", {bubbles: true}));
       }
-
-      // The answer box remains focused. No Enter or submit event is sent.
       field.focus();
       return {ok: true};
     }
@@ -71,7 +103,12 @@ async function captureAndFill() {
     const settings = await getSettings();
     const [tab] = await chrome.tabs.query({active: true, lastFocusedWindow: true});
     if (!tab?.id || !tab.windowId) throw new Error("No active tab found.");
+    activeTabId = tab.id;
+
+    // Capture before rendering the indicator so the aura is not included in the question screenshot.
     const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {format: "png"});
+    await setAura(tab.id, true);
+
     const base64 = dataUrl.split(",")[1];
     let answer = await askGemini({apiKey: settings.apiKey, model: settings.model || DEFAULT_MODEL, prompt: settings.prompt || DEFAULT_PROMPT, base64Png: base64});
     answer = await cleanAnswer(answer);
@@ -87,7 +124,11 @@ async function captureAndFill() {
   } catch (error) {
     await chrome.storage.local.set({lastAnswer: `Error: ${error.message}`, lastError: true, lastUpdated: Date.now()});
     return {ok: false, reason: error.message};
-  } finally { busy = false; }
+  } finally {
+    if (activeTabId !== null) await setAura(activeTabId, false);
+    activeTabId = null;
+    busy = false;
+  }
 }
 
 chrome.commands.onCommand.addListener(async command => {
